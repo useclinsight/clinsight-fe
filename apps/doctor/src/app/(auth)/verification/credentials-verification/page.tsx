@@ -32,6 +32,7 @@ export default function CredentialsVerificationPage() {
     mode: 'onChange',
     defaultValues: {
       nin: verificationState.nin,
+      licenseExpiryDate: verificationState.licenseExpiryDate,
       medicalDegree: verificationState.medicalDegree || undefined,
       mdcnLicense: verificationState.mdcnLicense || undefined,
     },
@@ -52,6 +53,7 @@ export default function CredentialsVerificationPage() {
     }
 
     formData.append('nin', data.nin);
+    formData.append('licenseExpiryDate', data.licenseExpiryDate);
 
     if (data.medicalDegree) {
       formData.append('medicalDegree', data.medicalDegree);
@@ -79,6 +81,7 @@ export default function CredentialsVerificationPage() {
     const values = getValues();
     updateState({
       nin: values.nin || '',
+      licenseExpiryDate: values.licenseExpiryDate || '',
       medicalDegree: values.medicalDegree || null,
       mdcnLicense: values.mdcnLicense || null,
     });
@@ -124,6 +127,26 @@ export default function CredentialsVerificationPage() {
                 placeholder="Enter your 11-digit NIN"
                 maxLength={11}
                 error={!!errors.nin}
+              />
+            </InputFieldContainer>
+          )}
+        />
+
+        {/* License Expiry Date */}
+        <Controller
+          name="licenseExpiryDate"
+          control={control}
+          render={({ field }) => (
+            <InputFieldContainer
+              label="License Expiry Date*"
+              htmlFor="licenseExpiryDate"
+              error={errors.licenseExpiryDate?.message}
+            >
+              <Input
+                {...field}
+                id="licenseExpiryDate"
+                type="date"
+                error={!!errors.licenseExpiryDate}
               />
             </InputFieldContainer>
           )}
