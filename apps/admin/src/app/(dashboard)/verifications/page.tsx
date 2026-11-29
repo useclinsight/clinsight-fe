@@ -119,6 +119,9 @@ export default async function DoctorVerificationsQueuePage({
                       <Badge variant={status === 'approved' ? 'success' : status === 'rejected' ? 'destructive' : 'warning'}>
                         {status}
                       </Badge>
+                      <Link href={`/verifications/${item.id}`} className="text-xs font-medium text-[#1565c0] underline">
+                        View credentials
+                      </Link>
                     </div>
                     <p className="text-xs text-gray-500">
                       {item.doctor_email} • {item.specialty}
