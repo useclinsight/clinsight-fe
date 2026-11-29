@@ -13,6 +13,12 @@ type Document = {
   mime_type: string;
   created_at: string;
 };
+
+const DOCUMENT_LABELS: Record<string, string> = {
+  medical_license: 'Medical license',
+  government_id: 'Identity document (passport photograph)',
+  board_certification: 'Board certification',
+};
 type Request = {
   id: string;
   doctor_name: string;
@@ -91,7 +97,9 @@ export default async function VerificationDetailPage({
                         <ExternalLink className="h-4 w-4 text-gray-400" />
                         {document.filename || document.document_type}
                       </span>
-                      <span className="text-xs text-gray-500">{document.document_type}</span>
+                      <span className="text-xs text-gray-500">
+                        {DOCUMENT_LABELS[document.document_type] ?? document.document_type}
+                      </span>
                     </a>
                   ))}
                 </div>

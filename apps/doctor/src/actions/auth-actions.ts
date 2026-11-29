@@ -1,5 +1,7 @@
 'use server';
 
+import { cookies } from 'next/headers';
+
 import { backendUrl } from '@/lib/backend-url';
 
 function escapeRegExp(str: string): string {
@@ -302,20 +304,52 @@ export async function getGoogleAuthUrlAction() {
 }
 
 export async function submitVerificationAction(formData: FormData) {
-  const passportPhoto = formData.get('passportPhoto') as File | null;
-  const medicalDegree = formData.get('medicalDegree') as File | null;
-  const mdcnLicense = formData.get('mdcnLicense') as File | null;
+  const cookieStore = await cookies();
+  const token = cookieStore.get('token')?.value;
+  if (!token) {
+    return { error: 'You must be signed in to submit verification documents.' };
+  }
 
-  console.log('--- Verification Submission Received (Telemetry) ---');
-  console.log('Specialization:', formData.get('specialization'));
-  console.log('Years of Experience:', formData.get('yearsOfExperience'));
-  console.log('State:', formData.get('state'));
-  console.log('Passport Photo Submitted:', !!passportPhoto);
-  console.log('Medical Degree Submitted:', !!medicalDegree);
-  console.log('MDCN License Submitted:', !!mdcnLicense);
+  const mdcnLicense = formData.get('mdcnLicense');
+  const passportPhoto = formData.get('passportPhoto');
+  if (!(mdcnLicense instanceof File) || mdcnLicense.size === 0) {
+    return { error: 'MDCN license is required.' };
+  }
+  if (!(passportPhoto instanceof File) || passportPhoto.size === 0) {
+    return { error: 'Passport photograph is required.' };
+  }
 
-  // Simulate server processing delay
-  await new Promise((resolve) => setTimeout(resolve, 1500));
+  const payload = new FormData();
+  payload.append('license_number', String(formData.get('nin') || '').trim());
+  payload.append('issuing_state', String(formData.get('state') || '').trim());
+  payload.append('license_expiry_date', String(formData.get('licenseExpiryDate') || '').trim());
+  payload.append('specialty', String(formData.get('specialization') || '').trim());
+  payload.append('medical_license', mdcnLicense, mdcnLicense.name);
+  payload.append('government_id', passportPhoto, passportPhoto.name);
 
-  return { success: true };
+  const medicalDegree = formData.get('medicalDegree');
+  if (medicalDegree instanceof File && medicalDegree.size > 0) {
+    payload.append('board_certifications', medicalDegree, medicalDegree.name);
+  }
+
+  try {
+    const response = await fetch(backendUrl('/api/v1/doctors/verification'), {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        Cookie: cookieStore.toString(),
+      },
+      body: payload,
+      cache: 'no-store',
+    });
+    const result = await handleApiResponse(response, 'Failed to submit verification documents');
+    if (result.error) {
+      console.error('Verification API Error:', result.error);
+      return { error: result.error };
+    }
+    return { success: true, data: result.data };
+  } catch (error) {
+    console.error('Verification Network Error:', error);
+    return { error: 'Something went wrong. Please check your connection and try again.' };
+  }
 }
