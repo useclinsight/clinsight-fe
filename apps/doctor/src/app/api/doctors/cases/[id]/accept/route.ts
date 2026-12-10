@@ -1,13 +1,12 @@
 import { NextRequest } from 'next/server';
-
-const BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://api.staging.useclinsight.com';
+import { backendUrl } from '@/lib/backend-url';
 
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await params;
     const token = request.cookies.get('token')?.value;
 
-    const response = await fetch(`${BASE_URL}/api/v1/doctors/cases/${id}/accept`, {
+    const response = await fetch(backendUrl(`/api/v1/doctors/cases/${id}/accept`), {
       method: 'POST',
       headers: {
         Authorization: request.headers.get('Authorization') || (token ? `Bearer ${token}` : ''),

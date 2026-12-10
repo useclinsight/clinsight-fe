@@ -1,12 +1,11 @@
 import { NextRequest } from 'next/server';
-
-const BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://api.staging.useclinsight.com';
+import { backendUrl } from '@/lib/backend-url';
 
 export async function GET(request: NextRequest) {
   try {
     const token = request.cookies.get('token')?.value;
     const searchParams = request.nextUrl.searchParams.toString();
-    const targetUrl = `${BASE_URL}/api/v1/doctors/cases${searchParams ? `?${searchParams}` : ''}`;
+    const targetUrl = backendUrl(`/api/v1/doctors/cases${searchParams ? `?${searchParams}` : ''}`);
 
     const response = await fetch(targetUrl, {
       headers: {
