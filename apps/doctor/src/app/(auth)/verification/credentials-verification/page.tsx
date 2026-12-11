@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useForm, Controller } from 'react-hook-form';
@@ -22,6 +22,18 @@ export default function CredentialsVerificationPage() {
   const router = useRouter();
   const { state: verificationState, updateState, clearState } = useVerification();
 
+  const isStepOneIncomplete =
+    !verificationState.passportPhoto ||
+    !verificationState.specialization ||
+    !verificationState.state;
+
+  useEffect(() => {
+    if (isStepOneIncomplete) {
+      toast.error('Please complete your professional information first.');
+      router.replace('/verification/professional-info');
+    }
+  }, [isStepOneIncomplete, router]);
+
   const {
     control,
     handleSubmit,
@@ -32,6 +44,7 @@ export default function CredentialsVerificationPage() {
     mode: 'onChange',
     defaultValues: {
       nin: verificationState.nin,
+      licenseExpiryDate: verificationState.licenseExpiryDate,
       medicalDegree: verificationState.medicalDegree || undefined,
       mdcnLicense: verificationState.mdcnLicense || undefined,
     },
@@ -52,6 +65,7 @@ export default function CredentialsVerificationPage() {
     }
 
     formData.append('nin', data.nin);
+    formData.append('licenseExpiryDate', data.licenseExpiryDate);
 
     if (data.medicalDegree) {
       formData.append('medicalDegree', data.medicalDegree);
@@ -67,7 +81,7 @@ export default function CredentialsVerificationPage() {
         toast.success('Verification documents submitted successfully!');
         router.push('/verification/verification-complete');
       } else {
-        toast.error('Failed to submit verification. Please try again.');
+        toast.error(result.error || 'Failed to submit verification. Please try again.');
       }
     } catch (e) {
       toast.error('Failed to submit verification. Please try again.');
@@ -79,6 +93,7 @@ export default function CredentialsVerificationPage() {
     const values = getValues();
     updateState({
       nin: values.nin || '',
+      licenseExpiryDate: values.licenseExpiryDate || '',
       medicalDegree: values.medicalDegree || null,
       mdcnLicense: values.mdcnLicense || null,
     });
@@ -124,6 +139,26 @@ export default function CredentialsVerificationPage() {
                 placeholder="Enter your 11-digit NIN"
                 maxLength={11}
                 error={!!errors.nin}
+              />
+            </InputFieldContainer>
+          )}
+        />
+
+        {/* License Expiry Date */}
+        <Controller
+          name="licenseExpiryDate"
+          control={control}
+          render={({ field }) => (
+            <InputFieldContainer
+              label="License Expiry Date*"
+              htmlFor="licenseExpiryDate"
+              error={errors.licenseExpiryDate?.message}
+            >
+              <Input
+                {...field}
+                id="licenseExpiryDate"
+                type="date"
+                error={!!errors.licenseExpiryDate}
               />
             </InputFieldContainer>
           )}
@@ -192,7 +227,7 @@ export default function CredentialsVerificationPage() {
           </button>
           <button
             type="submit"
-            disabled={!isValid || isSubmitting}
+            disabled={!isValid || isSubmitting || isStepOneIncomplete}
             className="flex-1 py-2.5 bg-primary-blue hover:bg-blue-1 text-white font-semibold text-center rounded-xl transition-all duration-200 cursor-pointer disabled:bg-[#F5F5F5] disabled:text-text-disabled disabled:cursor-not-allowed text-xs md:text-sm flex items-center justify-center"
           >
             {isSubmitting ? 'Submitting...' : 'Submit to review'}
