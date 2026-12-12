@@ -64,12 +64,32 @@ export default function CaseScreen({ caseData }: { caseData: CaseDetailData }) {
       </div>
 
       <div className="bg-white border border-[#E5E7EB] rounded-2xl shadow-2xs overflow-hidden">
-        <div className="flex overflow-x-auto border-b border-[#F3F4F6]">
-          {CASE_DETAIL_TABS.map((tab) => (
+        <div
+          role="tablist"
+          aria-label="Case detail sections"
+          className="flex overflow-x-auto border-b border-[#F3F4F6]"
+        >
+          {CASE_DETAIL_TABS.map((tab, index) => (
             <button
               key={tab.id}
+              id={`case-tab-${tab.id}`}
               type="button"
+              role="tab"
+              aria-selected={activeTab === tab.id}
+              aria-controls={`case-tabpanel-${tab.id}`}
+              tabIndex={activeTab === tab.id ? 0 : -1}
               onClick={() => setActiveTab(tab.id)}
+              onKeyDown={(event) => {
+                if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
+                  event.preventDefault();
+                  const delta = event.key === 'ArrowRight' ? 1 : -1;
+                  const nextIndex =
+                    (index + delta + CASE_DETAIL_TABS.length) % CASE_DETAIL_TABS.length;
+                  const nextTab = CASE_DETAIL_TABS[nextIndex];
+                  setActiveTab(nextTab.id);
+                  document.getElementById(`case-tab-${nextTab.id}`)?.focus();
+                }
+              }}
               className={cn(
                 'px-5 md:px-6 py-4 text-sm font-medium whitespace-nowrap border-b-2 transition-colors',
                 activeTab === tab.id
@@ -82,15 +102,21 @@ export default function CaseScreen({ caseData }: { caseData: CaseDetailData }) {
           ))}
         </div>
 
-        {activeTab === 'lab-report' ? (
-          <CaseLabReportTab labReport={caseData.labReport} patientName={caseData.patientName} />
-        ) : null}
-        {activeTab === 'ai-summary' ? (
-          <CaseAiSummaryTab aiInterpretation={caseData.aiInterpretation} />
-        ) : null}
-        {activeTab === 'patient-notes' ? (
-          <CasePatientNotesTab patientNote={caseData.patientNote} />
-        ) : null}
+        <div
+          id={`case-tabpanel-${activeTab}`}
+          role="tabpanel"
+          aria-labelledby={`case-tab-${activeTab}`}
+        >
+          {activeTab === 'lab-report' ? (
+            <CaseLabReportTab labReport={caseData.labReport} patientName={caseData.patientName} />
+          ) : null}
+          {activeTab === 'ai-summary' ? (
+            <CaseAiSummaryTab aiInterpretation={caseData.aiInterpretation} />
+          ) : null}
+          {activeTab === 'patient-notes' ? (
+            <CasePatientNotesTab patientNote={caseData.patientNote} />
+          ) : null}
+        </div>
       </div>
     </div>
   );

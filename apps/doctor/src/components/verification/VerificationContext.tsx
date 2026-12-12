@@ -11,6 +11,7 @@ interface VerificationState {
   state: string;
   passportPhoto: File | null;
   nin: string;
+  licenseExpiryDate: string;
   medicalDegree: File | null;
   mdcnLicense: File | null;
 }
@@ -30,6 +31,7 @@ const defaultState: VerificationState = {
   state: '',
   passportPhoto: null,
   nin: '',
+  licenseExpiryDate: '',
   medicalDegree: null,
   mdcnLicense: null,
 };

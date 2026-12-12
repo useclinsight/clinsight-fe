@@ -222,12 +222,12 @@ export default function ProfessionalInfoPage() {
           control={control}
           render={({ field }) => (
             <InputFieldContainer
-              label="Passport Photograph*"
+              label="Passport Photograph (Identity Document)*"
               htmlFor="passportPhoto"
               error={errors.passportPhoto?.message as string}
             >
               <VerificationFileUpload
-                label="Passport Photograph"
+                label="Passport Photograph (Identity Document)"
                 acceptText="PDF, PNG, JPG (max 10MB)"
                 onChange={field.onChange}
                 value={field.value}
