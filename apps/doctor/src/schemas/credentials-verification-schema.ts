@@ -10,6 +10,7 @@ export const credentialsVerificationSchema = z.object({
     .min(11, 'NIN must be exactly 11 digits')
     .max(11, 'NIN must be exactly 11 digits')
     .regex(/^\d+$/, 'NIN must contain only numbers'),
+  licenseExpiryDate: z.string().min(1, 'License expiry date is required'),
   medicalDegree: z
     .any()
     .refine(
