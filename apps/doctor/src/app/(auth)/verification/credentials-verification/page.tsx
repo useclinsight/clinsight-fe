@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useForm, Controller } from 'react-hook-form';
@@ -20,7 +20,8 @@ import { submitVerificationAction } from '@/actions/auth-actions';
 
 export default function CredentialsVerificationPage() {
   const router = useRouter();
-  const { state: verificationState, updateState, clearState } = useVerification();
+  const { state: verificationState, isHydrated, updateState, clearState } = useVerification();
+  const hasHydratedFormRef = useRef(false);
 
   const isStepOneIncomplete =
     !verificationState.passportPhoto ||
@@ -28,16 +29,18 @@ export default function CredentialsVerificationPage() {
     !verificationState.state;
 
   useEffect(() => {
+    if (!isHydrated) return;
     if (isStepOneIncomplete) {
       toast.error('Please complete your professional information first.');
       router.replace('/verification/professional-info');
     }
-  }, [isStepOneIncomplete, router]);
+  }, [isHydrated, isStepOneIncomplete, router]);
 
   const {
     control,
     handleSubmit,
     getValues,
+    reset,
     formState: { errors, isValid, isSubmitting },
   } = useForm<CredentialsVerificationInput>({
     resolver: zodResolver(credentialsVerificationSchema as any),
@@ -49,6 +52,17 @@ export default function CredentialsVerificationPage() {
       mdcnLicense: verificationState.mdcnLicense || undefined,
     },
   });
+
+  useEffect(() => {
+    if (!isHydrated || hasHydratedFormRef.current) return;
+    hasHydratedFormRef.current = true;
+    reset({
+      nin: verificationState.nin,
+      licenseExpiryDate: verificationState.licenseExpiryDate,
+      medicalDegree: verificationState.medicalDegree || undefined,
+      mdcnLicense: verificationState.mdcnLicense || undefined,
+    });
+  }, [isHydrated, verificationState, reset]);
 
   const onSubmit = async (data: CredentialsVerificationInput) => {
     // Construct FormData to send files to the server
