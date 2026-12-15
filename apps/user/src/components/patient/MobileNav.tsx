@@ -1,15 +1,14 @@
 'use client';
 
-import { Bell, House, Lightbulb, UserRound } from 'lucide-react';
+import { NavigationIcon, type NavigationDestination } from './navigation/NavigationIcon';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { cn } from '@clinsight/lib';
 
 const links = [
-  { href: '/dashboard', label: 'Home', icon: House },
-  { href: '/insights', label: 'Insights', icon: Lightbulb },
-  { href: '/notifications', label: 'Alerts', icon: Bell },
-  { href: '/profile', label: 'Profile', icon: UserRound },
+  { href: '/dashboard', label: 'Home', icon: 'home' as NavigationDestination },
+  { href: '/insights', label: 'Insights', icon: 'insights' as NavigationDestination },
+  { href: '/profile', label: 'Profile', icon: 'profile' as NavigationDestination },
 ];
 
 export function MobileNav() {
@@ -17,9 +16,9 @@ export function MobileNav() {
   return (
     <nav
       aria-label="Patient navigation"
-      className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t border-outline-border bg-white pb-[env(safe-area-inset-bottom)] md:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-3 border-t border-outline-border bg-white pb-[env(safe-area-inset-bottom)] lg:hidden"
     >
-      {links.map(({ href, label, icon: Icon }) => {
+      {links.map(({ href, label, icon }) => {
         const active = pathname === href || pathname.startsWith(href + '/');
         return (
           <Link
@@ -27,11 +26,11 @@ export function MobileNav() {
             href={href}
             aria-current={active ? 'page' : undefined}
             className={cn(
-              'flex flex-col items-center gap-1 py-3 text-[11px] font-medium',
-              active ? 'text-primary-blue' : 'text-slate-500',
+              'flex min-h-16 flex-col items-center justify-center gap-1 px-1 py-2 text-xs font-medium',
+              active ? 'text-[#11519a]' : 'text-[#374151]',
             )}
           >
-            <Icon aria-hidden="true" className="size-5" />
+            <NavigationIcon name={icon} active={active} />
             {label}
           </Link>
         );

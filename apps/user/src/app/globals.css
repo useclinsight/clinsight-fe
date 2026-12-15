@@ -245,3 +245,24 @@
 @utility card-radius {
   border-radius: 6.928px;
 }
+
+@layer base {
+  /* Allow document content to reflow without forcing a wider viewport. */
+  body {
+    overflow-wrap: break-word;
+  }
+
+  @media (width < 48rem) {
+    :where(.patient-portal, .patient-auth) [data-slot='button'] {
+      min-height: 2.75rem;
+    }
+
+    /* Keep focused form controls readable without iOS zooming the page. */
+    :where(.patient-portal, .patient-auth)
+      input:not([type='checkbox']):not([type='radio']):not([type='file']),
+    :where(.patient-portal, .patient-auth) textarea,
+    :where(.patient-portal, .patient-auth) select {
+      font-size: 1rem;
+    }
+  }
+}

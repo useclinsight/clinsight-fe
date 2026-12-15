@@ -12,7 +12,9 @@ import {
 
 import { guestLabFileLimitMb, guestLabTypes } from '@/lib/guest-lab-file';
 
-type Result<T = undefined> = { ok: true; data: T } | { ok: false; message: string };
+type Result<T = undefined> =
+  | { ok: true; data: T }
+  | { ok: false; message: string; status?: number };
 
 export async function startGuestSessionAction(): Promise<Result<{ id: string }>> {
   const id = await ensureGuestSession();
@@ -37,10 +39,10 @@ export async function guestUploadAction(formData: FormData): Promise<Result<{ ca
     return { ok: false, message: 'Upload a JPEG, PNG, WebP or PDF lab report.' };
 
   if (!(await getGuestId()) && !(await ensureGuestSession())) {
-    return { ok: false, message: 'Unable to start a guest session.' };
+    return { ok: false, message: 'Unable to start a guest session.', status: 502 };
   }
   const result = await guestApi.upload(file);
-  if (!result.ok) return { ok: false, message: result.message };
+  if (!result.ok) return { ok: false, message: result.message, status: result.status };
   revalidatePath('/guest');
   return { ok: true, data: { caseId: result.data.case_id } };
 }
@@ -49,7 +51,7 @@ export async function guestChatAction(caseId: string, text: string): Promise<Res
   const parsed = chatSchema.safeParse(text);
   if (!parsed.success) return { ok: false, message: 'Enter a message of 1–2000 characters.' };
   const result = await guestApi.chat(caseId, parsed.data);
-  if (!result.ok) return { ok: false, message: result.message };
+  if (!result.ok) return { ok: false, message: result.message, status: result.status };
   revalidatePath(`/guest/${caseId}`);
   revalidatePath(`/guest/${caseId}/chat`);
   return { ok: true, data: undefined };

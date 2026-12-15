@@ -1,152 +1,101 @@
 'use client';
 
-import { useState, useTransition } from 'react';
-import Link from 'next/link';
-import { FileText, Pencil, Trash2, Search, LoaderCircle } from 'lucide-react';
-import { toast } from 'sonner';
+import { useEffect, useState } from 'react';
+import Image from 'next/image';
+import { Search, UploadCloud, X } from 'lucide-react';
 import { Button, Input } from '@clinsight/ui';
-
-import { deleteCaseAction, renameCaseAction } from '@/actions/patient-data';
 import type { MedicalCase } from '@/lib/patient-api';
+import { InsightCard } from './InsightCard';
+import { LabUploadPicker } from './upload/LabUploadPicker';
 
-export function InsightsList({ cases }: { cases: MedicalCase[] }) {
-	const [query, setQuery] = useState('');
-	const [editingId, setEditingId] = useState<string | null>(null);
-	const [draft, setDraft] = useState('');
-	const [confirmId, setConfirmId] = useState<string | null>(null);
-	const [pending, startTransition] = useTransition();
-
-	const filtered = cases.filter((item) =>
-		(item.title ?? 'Lab report').toLowerCase().includes(query.trim().toLowerCase()),
-	);
-
-	const saveRename = (id: string) => {
-		startTransition(async () => {
-			const result = await renameCaseAction(id, draft);
-			if (!result.ok) {
-				toast.error(result.message);
-				return;
-			}
-			toast.success('Insight renamed.');
-			setEditingId(null);
-		});
-	};
-
-	const remove = (id: string) => {
-		startTransition(async () => {
-			const result = await deleteCaseAction(id);
-			if (!result.ok) {
-				toast.error(result.message);
-				return;
-			}
-			toast.success('Insight deleted.');
-			setConfirmId(null);
-		});
-	};
-
-	return (
-		<div className="space-y-4">
-			<div className="relative">
-				<Search aria-hidden="true" className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
-				<Input
-					value={query}
-					onChange={(event) => setQuery(event.target.value)}
-					placeholder="Search insights"
-					aria-label="Search insights"
-					className="pl-9"
-				/>
-			</div>
-
-			{cases.length === 0 ? (
-				<div role="status" className="rounded-xl border border-outline-border bg-white px-6 py-12 text-center">
-					<h2 className="text-base font-semibold text-gray-900">No insights yet</h2>
-					<p className="mt-1 text-sm text-slate-600">Upload your first lab report to get started.</p>
-				</div>
-			) : filtered.length === 0 ? (
-				<div role="status" className="rounded-xl border border-outline-border bg-white px-6 py-12 text-center">
-					<h2 className="text-base font-semibold text-gray-900">No matching insights</h2>
-					<p className="mt-1 text-sm text-slate-600">Try another keyword or upload a new result.</p>
-				</div>
-			) : (
-				<ul className="space-y-2">
-					{filtered.map((item) => (
-						<li key={item.id} className="rounded-xl border border-outline-border bg-white p-4">
-							<div className="flex items-start gap-3">
-								<FileText aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-primary-blue" />
-								<div className="min-w-0 flex-1">
-									{editingId === item.id ? (
-										<div className="space-y-2">
-											<label htmlFor={`rename-${item.id}`} className="text-xs font-medium text-gray-700">
-												Rename Insight
-											</label>
-											<Input
-												id={`rename-${item.id}`}
-												value={draft}
-												maxLength={50}
-												onChange={(event) => setDraft(event.target.value)}
-											/>
-											<p className="text-xs text-slate-500">{draft.length}/50 characters</p>
-											<div className="flex gap-2">
-												<Button size="xs" variant="brand" disabled={pending} onClick={() => saveRename(item.id)}>
-													Save
-												</Button>
-												<Button size="xs" variant="ghost" onClick={() => setEditingId(null)}>
-													Cancel
-												</Button>
-											</div>
-										</div>
-									) : (
-										<>
-											<Link href={`/insights/${item.id}`} className="text-sm font-semibold text-gray-900 hover:text-primary-blue">
-												{item.title ?? 'Lab report'}
-											</Link>
-											<p className="mt-0.5 text-xs text-slate-500">
-												{new Date(item.created_at).toLocaleString()} · {item.status}
-											</p>
-										</>
-									)}
-								</div>
-								<div className="flex shrink-0 gap-1">
-									<Button
-										size="icon-xs"
-										variant="ghost"
-										aria-label={`Rename ${item.title ?? 'Lab report'}`}
-										onClick={() => {
-											setEditingId(item.id);
-											setDraft(item.title ?? '');
-										}}
-									>
-										<Pencil aria-hidden="true" className="size-4" />
-									</Button>
-									<Button
-										size="icon-xs"
-										variant="ghost"
-										aria-label={`Delete ${item.title ?? 'Lab report'}`}
-										onClick={() => setConfirmId(item.id)}
-									>
-										<Trash2 aria-hidden="true" className="size-4 text-red-600" />
-									</Button>
-								</div>
-							</div>
-							{confirmId === item.id ? (
-								<div role="alertdialog" aria-label="Delete this insight?" className="mt-3 rounded-lg bg-red-50 p-3">
-									<p className="text-sm font-medium text-red-900">Delete this insight?</p>
-									<p className="mt-0.5 text-xs text-red-800">This action cannot be undone.</p>
-									<div className="mt-2 flex gap-2">
-										<Button size="xs" variant="destructive" disabled={pending} onClick={() => remove(item.id)}>
-											{pending ? <LoaderCircle aria-hidden="true" className="size-3 animate-spin" /> : null}
-											Delete
-										</Button>
-										<Button size="xs" variant="ghost" onClick={() => setConfirmId(null)}>
-											Cancel
-										</Button>
-									</div>
-								</div>
-							) : null}
-						</li>
-					))}
-				</ul>
-			)}
-		</div>
-	);
+export function InsightsList({
+  cases,
+  referenceTime,
+  maxSizeMb,
+}: {
+  cases: MedicalCase[];
+  referenceTime: number;
+  maxSizeMb: number;
+}) {
+  const [query, setQuery] = useState('');
+  const [now, setNow] = useState(referenceTime);
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 60000);
+    return () => clearInterval(timer);
+  }, []);
+  const term = query.trim().toLowerCase();
+  const filtered = [...cases]
+    .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))
+    .filter((report) => (report.title || 'Lab report').toLowerCase().includes(term));
+  return (
+    <div className="min-w-0 space-y-4">
+      <div className="relative">
+        <Search
+          aria-hidden="true"
+          className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-[#767676]"
+        />
+        <Input
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder="Search insights"
+          aria-label="Search insights"
+          className="min-h-12 rounded-xl border-[#f0f0f0] bg-[#fafafa] pr-12 pl-12 text-base"
+        />
+        {query && (
+          <button
+            type="button"
+            onClick={() => setQuery('')}
+            aria-label="Clear search"
+            className="absolute top-1/2 right-1 grid size-11 -translate-y-1/2 place-items-center rounded-full text-[#767676]"
+          >
+            <X aria-hidden="true" className="size-4" />
+          </button>
+        )}
+      </div>
+      {term && (
+        <p role="status" aria-live="polite" className="text-sm text-[#374151]">
+          {filtered.length
+            ? `${filtered.length} insight${filtered.length === 1 ? '' : 's'} found`
+            : `No insights found for ${query.trim()}`}
+        </p>
+      )}
+      {!cases.length ? (
+        <div className="flex flex-col items-center py-8 text-center sm:py-12">
+          <Image src="/assets/insights/folder.png" width={220} height={220} alt="" />
+          <p className="mt-2 mb-6 max-w-xs text-base leading-6 text-[#374151]">
+            Upload your first lab report to get started
+          </p>
+          <LabUploadPicker
+            mode="patient"
+            origin="insights"
+            maxSizeMb={maxSizeMb}
+            trigger={
+              <Button
+                variant="brand"
+                className="min-h-12 w-full max-w-90 gap-2 rounded-xl text-base font-semibold"
+              >
+                <UploadCloud aria-hidden="true" className="size-5" />
+                Upload Result
+              </Button>
+            }
+          />
+          <p className="mt-4 text-sm text-[#374151]">
+            JPEG, PDF and PNG formats up to {maxSizeMb}MB
+          </p>
+        </div>
+      ) : !filtered.length ? (
+        <div className="flex flex-col items-center py-8 text-center sm:py-12">
+          <Image src="/assets/insights/folder.png" width={200} height={200} alt="" />
+          <h2 className="mt-4 text-xl font-semibold">No matching insights</h2>
+          <p className="mt-2 text-sm text-[#374151]">Try another keyword or upload a new result.</p>
+        </div>
+      ) : (
+        <ul className="space-y-4">
+          {filtered.map((report) => (
+            <InsightCard key={report.id} report={report} origin="insights" now={now} />
+          ))}
+        </ul>
+      )}
+    </div>
+  );
 }

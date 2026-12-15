@@ -8,10 +8,11 @@ import { signIn } from '@/actions/patient-session';
 import { withSessionLock } from '@/lib/browser-session-lock';
 import { patientSignInSchema, type PatientSignIn } from '@/schemas/patient-sign-in';
 import { PatientPasswordInput } from './PatientPasswordInput';
+import type { LoginContinuation } from '@/lib/patient-login-context';
 
 const fieldClass = 'h-[50px] px-4 text-base placeholder:text-gray-500';
 
-export function PatientSignInForm() {
+export function PatientSignInForm({ continuation }: { continuation?: LoginContinuation }) {
   const {
     control,
     register,
@@ -27,12 +28,12 @@ export function PatientSignInForm() {
 
   const submit = handleSubmit(async (values) => {
     try {
-      const result = await withSessionLock(() => signIn(values));
+      const result = await withSessionLock(() => signIn(values, continuation));
       if ('message' in result) {
         setError('root', { message: result.message });
         return;
       }
-      window.location.replace('/');
+      window.location.replace(result.destination);
     } catch {
       setError('root', { message: 'Sign-in is temporarily unavailable. Please try again.' });
     }
