@@ -209,7 +209,7 @@ export default function VerificationBanner({
               </button>
             ) : (
               <Link
-                href="/verification/credentials-verification"
+                href="/verification/professional-info"
                 className="w-full md:w-auto bg-[#DC2626] hover:bg-[#B91C1C] active:bg-[#991B1B] text-white font-semibold text-sm px-5 py-2.5 rounded-[8px] transition-colors cursor-pointer text-center block"
               >
                 Resubmit Credentials
@@ -235,6 +235,10 @@ export default function VerificationBanner({
         : "We're reviewing your credentials. This usually takes 24–48 hours. You'll be able to start reviewing cases as soon as you're approved.";
 
     const ctaText = initialStatus === 'not_submitted' ? 'Start Verification' : 'View Submission';
+    const ctaHref =
+      initialStatus === 'not_submitted'
+        ? '/verification/professional-info'
+        : '/verification/verification-complete';
 
     return (
       <div className="bg-[#F5F5F5] border border-[#BBBBBB] rounded-[16px] p-4 md:p-5 shadow-2xs transition-all">
@@ -267,7 +271,7 @@ export default function VerificationBanner({
               </button>
             ) : (
               <Link
-                href="/verification/credentials-verification"
+                href={ctaHref}
                 className="w-full md:w-auto bg-primary-blue hover:bg-primary-blue/80 text-white font-semibold text-sm px-5 py-2.5 rounded-[8px] transition-colors cursor-pointer text-center block"
               >
                 {ctaText}

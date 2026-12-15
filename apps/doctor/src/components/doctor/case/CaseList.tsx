@@ -76,6 +76,7 @@ export default function CaseList({ cases }: { cases: CaseListItem[] }) {
             />
             <input
               type="search"
+              aria-label="Search cases by patient, condition, ID, or priority"
               value={searchQuery}
               onChange={(event) => handleSearchChange(event.target.value)}
               placeholder="Search..."
@@ -86,6 +87,8 @@ export default function CaseList({ cases }: { cases: CaseListItem[] }) {
           <div className="relative">
             <button
               type="button"
+              aria-expanded={isFilterOpen}
+              aria-haspopup="dialog"
               onClick={() => setIsFilterOpen((open) => !open)}
               className={cn(
                 'inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border text-sm font-medium transition-colors whitespace-nowrap',

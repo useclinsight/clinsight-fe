@@ -1,5 +1,6 @@
 'use server';
 
+import { revalidatePath } from 'next/cache';
 import { cookies } from 'next/headers';
 
 import { backendUrl } from '@/lib/backend-url';
@@ -347,6 +348,7 @@ export async function submitVerificationAction(formData: FormData) {
       console.error('Verification API Error:', result.error);
       return { error: result.error };
     }
+    revalidatePath('/user');
     return { success: true, data: result.data };
   } catch (error) {
     console.error('Verification Network Error:', error);
