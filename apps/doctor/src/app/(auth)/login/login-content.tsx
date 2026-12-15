@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -26,6 +26,19 @@ const getFutureTimestamp = (durationMs: number): number => {
   return Date.now() + durationMs;
 };
 
+function getSafeRedirectTarget(rawFrom: string | null): string {
+  if (!rawFrom) return '/user';
+  if (
+    !rawFrom.startsWith('/') ||
+    rawFrom.startsWith('//') ||
+    rawFrom === '/login' ||
+    rawFrom.startsWith('/login?')
+  ) {
+    return '/user';
+  }
+  return rawFrom;
+}
+
 const loginSchema = z.object({
   email: z
     .string()
@@ -45,6 +58,7 @@ export default function LoginContent() {
   const [showSuccessModal, setShowSuccessModal] = useState(false);
   const [failedAttempts, setFailedAttempts] = useState(0);
   const [isLockedOut, setIsLockedOut] = useState(false);
+  const redirectTargetRef = useRef<string | null>(null);
 
   const {
     register,
@@ -115,6 +129,11 @@ export default function LoginContent() {
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
+    const fromParam = params.get('from');
+    if (fromParam) {
+      redirectTargetRef.current = fromParam;
+    }
+
     const oauthError = params.get('error') || params.get('oauth_error');
     const code = params.get('code');
     const accessToken = params.get('access_token');
@@ -273,7 +292,11 @@ export default function LoginContent() {
       const googleUrl = new URL(backendUrl('/api/v1/auth/google'));
       googleUrl.searchParams.set('role', 'doctor');
       googleUrl.searchParams.set('platform', 'web');
-      googleUrl.searchParams.set('return_url', `${window.location.origin}/login`);
+      const returnUrl = new URL(`${window.location.origin}/login`);
+      if (redirectTargetRef.current) {
+        returnUrl.searchParams.set('from', redirectTargetRef.current);
+      }
+      googleUrl.searchParams.set('return_url', returnUrl.toString());
       window.location.href = googleUrl.toString();
     } catch {
       const msg = 'Unable to initiate Google authentication. Please try again.';
@@ -339,7 +362,7 @@ export default function LoginContent() {
             message="You have successfully logged in."
             onComplete={() => {
               setShowSuccessModal(false);
-              router.push('/user');
+              router.push(getSafeRedirectTarget(redirectTargetRef.current));
             }}
           />
         )}

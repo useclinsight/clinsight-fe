@@ -3,11 +3,80 @@
 import VerificationLayoutAnimation from '@/components/verification/VerificationLayoutAnimation';
 import VerificationNavbar from '@/components/verification/VerificationNavbar';
 import Image from 'next/image';
-import React, { PropsWithChildren } from 'react';
-import { usePathname } from 'next/navigation';
+import React, { PropsWithChildren, useEffect, useState } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { Loading03Icon } from '@hugeicons/core-free-icons';
 import { VerificationProvider } from '@/components/verification/VerificationContext';
 import { cn } from '@/lib/utils';
 import { AuthGuard } from '@/components/auth/AuthGuard';
+import { fetchVerificationStatus } from '@/services/doctor/service';
+
+const GUARDED_VERIFICATION_PATHS = new Set([
+  '/verification',
+  '/verification/professional-info',
+  '/verification/credentials-verification',
+]);
+
+function VerificationStatusGuard({ children }: PropsWithChildren) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const requiresGuard = GUARDED_VERIFICATION_PATHS.has(pathname);
+  const [checkedPath, setCheckedPath] = useState<string | null>(null);
+  const [redirecting, setRedirecting] = useState(false);
+
+  useEffect(() => {
+    if (!requiresGuard) return;
+
+    let active = true;
+
+    async function checkStatus() {
+      const result = await fetchVerificationStatus();
+      if (!active) return;
+
+      const status = result?.status;
+      if (status === 'pending' || status === 'in_progress') {
+        setRedirecting(true);
+        router.replace('/verification/verification-complete');
+        return;
+      }
+      if (status === 'approved' || status === 'verified') {
+        setRedirecting(true);
+        router.replace('/user');
+        return;
+      }
+
+      setRedirecting(false);
+      setCheckedPath(pathname);
+    }
+
+    void checkStatus();
+
+    return () => {
+      active = false;
+    };
+  }, [pathname, requiresGuard, router]);
+
+  if (requiresGuard && (redirecting || checkedPath !== pathname)) {
+    return (
+      <div
+        role="status"
+        aria-label="Checking verification status…"
+        className="w-full flex flex-col items-center justify-center py-16 select-none"
+      >
+        <HugeiconsIcon
+          icon={Loading03Icon}
+          className="h-10 w-10 animate-spin text-primary-blue"
+          size={40}
+          aria-hidden="true"
+        />
+        <p className="text-sm text-[#5E5E5E] font-medium mt-4">Checking verification status…</p>
+      </div>
+    );
+  }
+
+  return <>{children}</>;
+}
 
 export default function Layout({ children }: PropsWithChildren) {
   const pathname = usePathname();
@@ -118,7 +187,9 @@ export default function Layout({ children }: PropsWithChildren) {
             <div className="flex-1 pb-2 flex flex-col justify-center">
               <div className="w-full max-w-129.75 mx-auto my-auto py-1">
                 {renderStepProgress()}
-                <VerificationLayoutAnimation>{children}</VerificationLayoutAnimation>
+                <VerificationStatusGuard>
+                  <VerificationLayoutAnimation>{children}</VerificationLayoutAnimation>
+                </VerificationStatusGuard>
               </div>
             </div>
           </div>
