@@ -119,6 +119,7 @@ export interface VerificationStatusResponse {
     | 'unsuccessful'
     | 'verified';
   rejectionReason?: string | null;
+  isBannerDismissed?: boolean;
   licenseNumber?: string;
   specialty?: string;
   updatedAt?: string;
@@ -159,6 +160,13 @@ export async function fetchVerificationStatus(): Promise<VerificationStatusRespo
     return {
       status: (data.status as VerificationStatusResponse['status']) ?? 'not_submitted',
       rejectionReason: (data.rejection_reason ?? data.rejectionReason ?? null) as string | null,
+      isBannerDismissed: Boolean(
+        data.is_verification_dismissed ??
+        data.isVerificationDismissed ??
+        data.banner_dismissed ??
+        data.is_dismissed ??
+        false,
+      ),
       licenseNumber: data.license_number as string | undefined,
       specialty: data.specialty as string | undefined,
       updatedAt: data.updated_at as string | undefined,

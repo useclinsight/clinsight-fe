@@ -21,12 +21,16 @@ export type VerificationStatus =
 export function DoctorVerificationBanner() {
   const [status, setStatus] = useState<VerificationStatus>('not_submitted');
   const [rejectionReason, setRejectionReason] = useState<string | null>(null);
+  const [isBannerDismissed, setIsBannerDismissed] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
   const [isError, setIsError] = useState(false);
 
   const applyResult = useCallback((res: Awaited<ReturnType<typeof fetchVerificationStatus>>) => {
+    setIsLoading(false);
     if (res) {
       setStatus(res.status as VerificationStatus);
       setRejectionReason(res.rejectionReason ?? null);
+      setIsBannerDismissed(Boolean(res.isBannerDismissed));
       setIsError(false);
     } else {
       setIsError(true);
@@ -35,6 +39,7 @@ export function DoctorVerificationBanner() {
 
   const handleRetry = useCallback(() => {
     setIsError(false);
+    setIsLoading(true);
     fetchVerificationStatus().then(applyResult);
   }, [applyResult]);
 
@@ -59,12 +64,32 @@ export function DoctorVerificationBanner() {
 
   return (
     <div className="w-full max-w-7xl mx-auto px-2.5 pt-2 pb-2">
-      <VerificationBanner
-        status={status}
-        rejectionReason={rejectionReason}
-        isError={isError}
-        onRetry={handleRetry}
-      />
+      {isLoading ? (
+        <div
+          role="status"
+          aria-label="Loading verification status"
+          className="bg-[#F5F5F5] border border-[#E5E7EB] rounded-[16px] p-4 md:p-5 shadow-2xs animate-pulse"
+        >
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div className="flex items-start gap-3.5">
+              <div className="w-6 h-6 rounded-full bg-slate-200 shrink-0 mt-0.5" />
+              <div className="space-y-2">
+                <div className="h-4 w-44 rounded bg-slate-200" />
+                <div className="h-3.5 w-72 sm:w-96 rounded bg-slate-200" />
+              </div>
+            </div>
+            <div className="h-9 w-36 rounded-[8px] bg-slate-200 shrink-0" />
+          </div>
+        </div>
+      ) : (
+        <VerificationBanner
+          status={status}
+          rejectionReason={rejectionReason}
+          initialDismissed={isBannerDismissed}
+          isError={isError}
+          onRetry={handleRetry}
+        />
+      )}
     </div>
   );
 }
@@ -72,6 +97,7 @@ export function DoctorVerificationBanner() {
 export default function VerificationBanner({
   status: initialStatus = 'unsuccessful',
   rejectionReason,
+  initialDismissed = false,
   onResubmit,
   onViewSubmission,
   isError = false,
@@ -79,22 +105,24 @@ export default function VerificationBanner({
 }: {
   status?: VerificationStatus;
   rejectionReason?: string | null;
+  initialDismissed?: boolean;
   onResubmit?: () => void;
   onViewSubmission?: () => void;
   isError?: boolean;
   onRetry?: () => void;
 }) {
   const [dismissed, setDismissed] = useState(false);
+  const isDismissed = dismissed || initialDismissed;
 
   if (
-    dismissed ||
+    isDismissed ||
     initialStatus === 'hidden' ||
     initialStatus === 'approved' ||
     initialStatus === 'verified'
   ) {
     // Approved state recedes into background or renders unobtrusively
     if (initialStatus === 'approved' || initialStatus === 'verified') {
-      if (dismissed) return null;
+      if (isDismissed) return null;
       return (
         <div className="bg-[#E9FBF0] border border-[#CFEFDA] rounded-[16px] p-4 md:p-5 shadow-2xs transition-all">
           <div className="flex items-start justify-between gap-4">
