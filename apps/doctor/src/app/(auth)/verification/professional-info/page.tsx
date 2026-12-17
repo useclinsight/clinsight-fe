@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useForm, Controller } from 'react-hook-form';
@@ -40,12 +40,14 @@ const EXPERIENCE_RANGES = [
 
 export default function ProfessionalInfoPage() {
   const router = useRouter();
-  const { state: verificationState, updateState } = useVerification();
+  const { state: verificationState, isHydrated, updateState } = useVerification();
+  const hasHydratedFormRef = useRef(false);
 
   const {
     control,
     handleSubmit,
     getValues,
+    reset,
     formState: { errors, isValid },
   } = useForm<ProfessionalInfoInput>({
     resolver: zodResolver(professionalInfoSchema as any),
@@ -60,6 +62,20 @@ export default function ProfessionalInfoPage() {
       passportPhoto: verificationState.passportPhoto || undefined,
     },
   });
+
+  useEffect(() => {
+    if (!isHydrated || hasHydratedFormRef.current) return;
+    hasHydratedFormRef.current = true;
+    reset({
+      specialization: verificationState.specialization,
+      yearsOfExperience: verificationState.yearsOfExperience,
+      hospitalName: verificationState.hospitalName,
+      address: verificationState.address,
+      city: verificationState.city,
+      state: verificationState.state,
+      passportPhoto: verificationState.passportPhoto || undefined,
+    });
+  }, [isHydrated, verificationState, reset]);
 
   const onSubmit = (data: ProfessionalInfoInput) => {
     updateState({
