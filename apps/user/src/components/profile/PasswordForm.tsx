@@ -1,144 +1,130 @@
 'use client';
 
-import { Button, Card, CardContent } from '@clinsight/ui';
-import { Check, X } from 'lucide-react';
-import { useState, useTransition } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
+import { Button } from '@clinsight/ui';
+import { Check, LoaderCircle, X } from 'lucide-react';
 import { updatePatientPasswordAction } from '@/actions/patient-profile';
 import { PatientPasswordInput } from '@/components/PatientPasswordInput';
-import { getPatientPasswordRules, passwordHint } from '@/schemas/patient-account';
+import { getPatientPasswordRules } from '@/schemas/patient-account';
 
 export function PasswordForm() {
-	const [currentPassword, setCurrentPassword] = useState('');
-	const [newPassword, setNewPassword] = useState('');
-	const [confirmPassword, setConfirmPassword] = useState('');
-	const [feedback, setFeedback] = useState<{ kind: 'success' | 'error'; text: string } | null>(null);
-	const [isPending, startTransition] = useTransition();
-
-	const rules = getPatientPasswordRules(newPassword);
-	const rulesMet = rules.every(({ met }) => met);
-	const showRules = newPassword.length > 0;
-
-	function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
-		event.preventDefault();
-		setFeedback(null);
-		startTransition(async () => {
-			try {
-				const result = await updatePatientPasswordAction({
-					current_password: currentPassword,
-					new_password: newPassword,
-					confirm_password: confirmPassword,
-				});
-				if (result.success) {
-					setFeedback({ kind: 'success', text: result.message });
-					setCurrentPassword('');
-					setNewPassword('');
-					setConfirmPassword('');
-				} else {
-					setFeedback({ kind: 'error', text: result.message });
-				}
-			} catch {
-				setFeedback({ kind: 'error', text: 'Please try again in a moment.' });
-			}
-		});
-	}
-
-	return (
-		<Card className="rounded-[14px] border-gray-200 shadow-none">
-			<CardContent className="p-4 sm:p-6">
-				<form onSubmit={handleSubmit} aria-busy={isPending} noValidate className="space-y-5">
-					<div className="space-y-1.5">
-						<label htmlFor="current-password" className="block text-sm font-medium text-gray-900">
-							Current password
-						</label>
-						<PatientPasswordInput
-							id="current-password"
-							passwordLabel="current password"
-							autoComplete="current-password"
-							required
-							value={currentPassword}
-							onChange={(event) => setCurrentPassword(event.target.value)}
-						/>
-					</div>
-
-					<div className="space-y-1.5">
-						<label htmlFor="new-password" className="block text-sm font-medium text-gray-900">
-							New password
-						</label>
-						<PatientPasswordInput
-							id="new-password"
-							passwordLabel="new password"
-							autoComplete="new-password"
-							required
-							value={newPassword}
-							aria-describedby={showRules ? 'password-requirements' : 'password-hint'}
-							onChange={(event) => setNewPassword(event.target.value)}
-						/>
-						{showRules ? (
-							<ul
-								id="password-requirements"
-								aria-label="Password requirements"
-								className="grid gap-1 text-sm"
-							>
-								{rules.map(({ label, met }) => {
-									const Icon = met ? Check : X;
-									return (
-										<li
-											key={label}
-											className={met ? 'flex items-center gap-1.5 text-emerald-700' : 'flex items-center gap-1.5 text-slate-600'}
-										>
-											<Icon aria-hidden="true" className="size-3.5 shrink-0" />
-											{label}
-											<span className="sr-only">{met ? ' (met)' : ' (not met)'}</span>
-										</li>
-									);
-								})}
-							</ul>
-						) : (
-							<p id="password-hint" className="text-xs text-slate-500">
-								{passwordHint}
-							</p>
-						)}
-					</div>
-
-					<div className="space-y-1.5">
-						<label htmlFor="confirm-password" className="block text-sm font-medium text-gray-900">
-							Confirm new password
-						</label>
-						<PatientPasswordInput
-							id="confirm-password"
-							passwordLabel="confirm new password"
-							autoComplete="new-password"
-							required
-							value={confirmPassword}
-							onChange={(event) => setConfirmPassword(event.target.value)}
-						/>
-						{confirmPassword.length > 0 && confirmPassword !== newPassword && (
-							<p role="alert" className="text-sm text-red-700">
-								The passwords don’t match.
-							</p>
-						)}
-					</div>
-
-					{feedback && (
-						<p
-							role={feedback.kind === 'error' ? 'alert' : 'status'}
-							aria-live="polite"
-							className={
-								feedback.kind === 'error' ? 'text-sm text-red-700' : 'text-sm text-emerald-700'
-							}
-						>
-							{feedback.text}
-						</p>
-					)}
-
-					<Button type="submit" variant="brand" disabled={isPending || !rulesMet}>
-						{isPending ? 'Updating password…' : 'Change password'}
-					</Button>
-					<p className="text-xs text-slate-500">
-						You’ll be signed out and asked to sign in again with your new password.
-					</p>
-				</form>
-			</CardContent>
-		</Card>
-	);
+  const [current, setCurrent] = useState('');
+  const [next, setNext] = useState('');
+  const [confirmation, setConfirmation] = useState('');
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState('');
+  const lock = useRef(false);
+  const rules = getPatientPasswordRules(next);
+  const valid =
+    Boolean(current) &&
+    rules.every((rule) => rule.met) &&
+    next === confirmation &&
+    next.length <= 72;
+  async function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!valid || lock.current) return;
+    lock.current = true;
+    setPending(true);
+    setError('');
+    try {
+      const result = await updatePatientPasswordAction({
+        current_password: current,
+        new_password: next,
+        confirm_password: confirmation,
+      });
+      if (!result.success) setError(result.message);
+    } catch {
+      setError('Could not change password. Please check your details and try again.');
+    } finally {
+      lock.current = false;
+      setPending(false);
+    }
+  }
+  return (
+    <form onSubmit={save} aria-busy={pending} className="space-y-5">
+      {[
+        {
+          id: 'current-password',
+          label: 'Current Password',
+          value: current,
+          change: setCurrent,
+          autoComplete: 'current-password',
+          placeholder: 'Enter your current password',
+        },
+        {
+          id: 'new-password',
+          label: 'New Password',
+          value: next,
+          change: setNext,
+          autoComplete: 'new-password',
+          placeholder: 'Enter your new password',
+        },
+        {
+          id: 'confirm-password',
+          label: 'Confirm New Password',
+          value: confirmation,
+          change: setConfirmation,
+          autoComplete: 'new-password',
+          placeholder: 'Confirm your new password',
+        },
+      ].map((field) => (
+        <div key={field.id} className="space-y-2">
+          <label htmlFor={field.id} className="block text-sm font-medium">
+            {field.label}
+          </label>
+          <PatientPasswordInput
+            id={field.id}
+            passwordLabel={field.label}
+            autoComplete={field.autoComplete}
+            value={field.value}
+            required
+            maxLength={72}
+            disabled={pending}
+            placeholder={field.placeholder}
+            onChange={(event) => {
+              field.change(event.target.value);
+              setError('');
+            }}
+            className="min-h-13 rounded-xl px-4 text-base"
+          />
+          {field.id === 'new-password' && next && (
+            <ul className="grid gap-1.5 pt-1 text-xs">
+              {rules.map(({ label, met }) => {
+                const Icon = met ? Check : X;
+                return (
+                  <li
+                    key={label}
+                    className={
+                      'flex items-center gap-2 ' + (met ? 'text-emerald-700' : 'text-[#767676]')
+                    }
+                  >
+                    <Icon aria-hidden="true" className="size-3.5 shrink-0" />
+                    {label}
+                    <span className="sr-only">{met ? ' (met)' : ' (not met)'}</span>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          {field.id === 'confirm-password' && confirmation && confirmation !== next && (
+            <p className="text-sm text-red-700">The passwords don’t match.</p>
+          )}
+        </div>
+      ))}
+      {error && (
+        <p role="alert" className="text-sm text-red-700">
+          {error}
+        </p>
+      )}
+      <Button
+        type="submit"
+        variant="brand"
+        disabled={!valid || pending}
+        className="mt-4 min-h-13 w-full gap-2 rounded-xl text-base font-semibold"
+      >
+        {pending && <LoaderCircle aria-hidden="true" className="size-4 motion-safe:animate-spin" />}
+        {pending ? 'Changing password…' : 'Change Password'}
+      </Button>
+    </form>
+  );
 }

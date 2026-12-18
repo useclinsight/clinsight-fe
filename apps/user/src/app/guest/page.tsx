@@ -1,3 +1,4 @@
+import { labReviewPath } from '@/lib/lab-upload';
 import Link from 'next/link';
 import { guestLabFileLimitMb } from '@/lib/guest-lab-file';
 import { FileText } from 'lucide-react';
@@ -29,7 +30,12 @@ export default async function GuestHomePage() {
             Here’s a quick overview of your lab results.
           </p>
         </div>
-        <Button asChild variant="outline" size="sm">
+        <Button
+          asChild
+          variant="outline"
+          size="sm"
+          className="min-h-11 w-full whitespace-normal sm:w-auto"
+        >
           <Link href="/login">Already have an account? Login</Link>
         </Button>
       </div>
@@ -61,10 +67,14 @@ export default async function GuestHomePage() {
             {cases.map((item) => (
               <li key={item.id}>
                 <Link
-                  href={`/guest/${item.id}`}
+                  href={
+                    ['pending', 'processing'].includes(item.status)
+                      ? labReviewPath('guest', item.id, 'home')
+                      : `/guest/${item.id}`
+                  }
                   className="flex items-center gap-3 rounded-xl border border-outline-border bg-white px-4 py-3.5 hover:bg-primary-subtle/40"
                 >
-                  <FileText aria-hidden="true" className="size-5 text-primary-blue" />
+                  <FileText aria-hidden="true" className="size-5 shrink-0 text-primary-blue" />
                   <span className="min-w-0 flex-1 truncate text-sm font-semibold text-gray-900">
                     {item.title ?? 'Lab report'}
                   </span>

@@ -75,12 +75,17 @@ export function authRequest(
 
 const jsonHeaders = { 'Content-Type': 'application/json' };
 
-export async function loginPatient(input: PatientSignIn) {
+export async function loginPatient(input: PatientSignIn, guestSessionId?: string) {
   try {
     const response = await authRequest('login', {
       method: 'POST',
       headers: jsonHeaders,
-      body: JSON.stringify({ ...input, platform: 'web', device_id: randomUUID() }),
+      body: JSON.stringify({
+        ...input,
+        platform: 'web',
+        device_id: randomUUID(),
+        ...(guestSessionId ? { guest_session_id: guestSessionId } : {}),
+      }),
     });
 
     if ([400, 401, 403, 404, 422].includes(response.status)) {

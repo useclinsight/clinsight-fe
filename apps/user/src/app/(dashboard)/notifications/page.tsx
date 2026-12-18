@@ -1,79 +1,52 @@
-import { Button, Card, CardContent } from '@clinsight/ui';
-import { Bell, RefreshCw } from 'lucide-react';
+import Link from 'next/link';
 import { Suspense } from 'react';
 import { NotificationList } from '@/components/notifications/NotificationList';
+import { ProfilePageHeader } from '@/components/profile/ProfilePageHeader';
 import { patientApi } from '@/lib/patient-api';
 
 export const metadata = { title: 'Notifications · Clinsight' };
-
-function LoadingState() {
-	return (
-		<div role="status" aria-live="polite" aria-busy="true" className="space-y-4" data-testid="notifications-loading">
-			<span className="sr-only">Loading your notifications…</span>
-			<div className="h-24 animate-pulse rounded-[14px] bg-gray-100" />
-			<div className="h-6 w-48 animate-pulse rounded bg-gray-100" />
-			{Array.from({ length: 3 }, (_, index) => (
-				<div key={index} className="h-24 animate-pulse rounded-[14px] bg-gray-100" />
-			))}
-		</div>
-	);
+async function Inbox() {
+  const [list, count] = await Promise.all([
+    patientApi.listNotifications(),
+    patientApi.unreadCount(),
+  ]);
+  if (!list.ok || !count.ok)
+    return (
+      <div role="alert" className="space-y-3 py-10 text-center">
+        <p className="text-sm text-[#374151]">
+          {!list.ok ? list.message : !count.ok ? count.message : 'Failed to load notifications.'}
+        </p>
+        <Link
+          href="/notifications"
+          className="inline-flex min-h-11 items-center rounded-xl bg-primary-blue px-6 text-sm font-semibold text-white"
+        >
+          Retry
+        </Link>
+      </div>
+    );
+  // eslint-disable-next-line react-hooks/purity -- Server request time is serialized to keep the initial client render consistent.
+  const referenceTime = Date.now();
+  return (
+    <NotificationList
+      notifications={list.data}
+      initialUnreadCount={count.data.unread}
+      referenceTime={referenceTime}
+    />
+  );
 }
-
-function ErrorState({ detail }: { detail: string }) {
-	return (
-		<Card role="alert" className="rounded-[14px] border-gray-200 shadow-none">
-			<CardContent className="flex flex-col items-start gap-3 p-6">
-				<h2 className="text-lg font-semibold text-gray-900">We couldn’t load your notifications</h2>
-				<p className="text-sm text-slate-600">{detail}</p>
-				<Button asChild variant="outline" size="sm" className="gap-2">
-					<a href="/notifications">
-						<RefreshCw aria-hidden="true" className="size-4" />
-						Try again
-					</a>
-				</Button>
-			</CardContent>
-		</Card>
-	);
-}
-
-async function NotificationsContent() {
-	const [list, count, preferences] = await Promise.all([
-		patientApi.listNotifications(),
-		patientApi.unreadCount(),
-		patientApi.getPreferences(),
-	]);
-
-	if (!list.ok) return <ErrorState detail={list.message} />;
-	if (!count.ok) return <ErrorState detail={count.message} />;
-	if (!preferences.ok) return <ErrorState detail={preferences.message} />;
-
-	return (
-		<NotificationList
-			notifications={list.data}
-			initialUnreadCount={count.data.unread}
-			initialNotifyOnComplete={preferences.data.notify_on_complete}
-		/>
-	);
-}
-
 export default function NotificationsPage() {
-	return (
-		<div className="mx-auto max-w-4xl space-y-6">
-			<header className="flex items-start gap-3">
-				<span className="grid size-10 shrink-0 place-items-center rounded-[10px] bg-primary-subtle text-primary-blue">
-					<Bell aria-hidden="true" className="size-5" />
-				</span>
-				<div>
-					<h1 className="text-2xl font-bold tracking-tight text-gray-900">Notifications</h1>
-					<p className="mt-1 text-sm text-slate-600">
-						Updates about your lab results and account activity.
-					</p>
-				</div>
-			</header>
-
-			<Suspense fallback={<LoadingState />}>
-				<NotificationsContent />
-			</Suspense>
-		</div>
-	);
+  return (
+    <div className="mx-auto min-w-0 max-w-2xl space-y-5">
+      <ProfilePageHeader title="Notifications" backHref="/dashboard" />
+      <Suspense
+        fallback={
+          <p role="status" className="py-12 text-center text-sm text-[#767676]">
+            Loading your notifications…
+          </p>
+        }
+      >
+        <Inbox />
+      </Suspense>
+    </div>
+  );
 }

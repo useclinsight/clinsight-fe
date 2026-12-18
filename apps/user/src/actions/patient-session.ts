@@ -1,6 +1,10 @@
 'use server';
 
 import { redirect } from 'next/navigation';
+import { revalidatePath } from 'next/cache';
+import { clearPendingEmailChange } from '@/lib/patient-email-change';
+import { getGuestId } from '@/lib/patient-guest';
+import { loginContinuation, loginDestination } from '@/lib/patient-login-context';
 import { patientSignInSchema, type PatientSignIn } from '@/schemas/patient-sign-in';
 import {
   loginPatient,
@@ -14,11 +18,12 @@ import {
   writeSessionCookies,
 } from '@/lib/patient-session';
 
-export async function signIn(input: PatientSignIn) {
+export async function signIn(input: PatientSignIn, continuationInput?: unknown) {
   const parsed = patientSignInSchema.safeParse(input);
   if (!parsed.success) return { message: 'Enter a valid email address and password.' };
 
-  const result = await loginPatient(parsed.data);
+  const guestSessionId = await getGuestId();
+  const result = await loginPatient(parsed.data, guestSessionId);
   if (result.status === 'invalid') {
     return { message: 'Check your email and password and make sure your email is verified.' };
   }
@@ -30,7 +35,14 @@ export async function signIn(input: PatientSignIn) {
   }
 
   await writeSessionCookies(result.tokens);
-  return { success: true } as const;
+  // The deployed login API does not currently claim guest reports. Retain the
+  // guest cookie so continuation can check ownership without losing guest access.
+  revalidatePath('/dashboard');
+  revalidatePath('/insights');
+  return {
+    success: true,
+    destination: loginDestination(loginContinuation(continuationInput)),
+  } as const;
 }
 
 export async function restoreSession(): Promise<'restored' | 'expired' | 'unavailable'> {
@@ -67,35 +79,35 @@ export async function restoreSession(): Promise<'restored' | 'expired' | 'unavai
 }
 
 export async function refreshSessionAction(): Promise<
-	{ status: 'ok'; refreshInMs: number } | { status: 'expired' | 'unavailable' }
+  { status: 'ok'; refreshInMs: number } | { status: 'expired' | 'unavailable' }
 > {
-	const { refreshToken } = await readSessionCookies();
-	if (!refreshToken) return { status: 'expired' };
+  const { refreshToken } = await readSessionCookies();
+  if (!refreshToken) return { status: 'expired' };
 
-	const result = await refreshPatient(refreshToken);
-	if (result.status === 'unavailable') return { status: 'unavailable' };
-	if (result.status === 'expired') {
-		await clearSessionCookies();
-		return { status: 'expired' };
-	}
+  const result = await refreshPatient(refreshToken);
+  if (result.status === 'unavailable') return { status: 'unavailable' };
+  if (result.status === 'expired') {
+    await clearSessionCookies();
+    return { status: 'expired' };
+  }
 
-	const profile = await readPatient(result.tokens.access_token);
-	if (profile.status === 'denied' || profile.status === 'expired') {
-		await revokePatientSession(result.tokens.access_token, result.tokens.refresh_token);
-		await clearSessionCookies();
-		return { status: 'expired' };
-	}
+  const profile = await readPatient(result.tokens.access_token);
+  if (profile.status === 'denied' || profile.status === 'expired') {
+    await revokePatientSession(result.tokens.access_token, result.tokens.refresh_token);
+    await clearSessionCookies();
+    return { status: 'expired' };
+  }
 
-	await writeSessionCookies(result.tokens);
-	return {
-		status: 'ok',
-		refreshInMs: Math.max(30_000, Math.round(result.tokens.expires_in * 700)),
-	};
+  await writeSessionCookies(result.tokens);
+  return {
+    status: 'ok',
+    refreshInMs: Math.max(30_000, Math.round(result.tokens.expires_in * 700)),
+  };
 }
 
 export async function getChatTokenAction(): Promise<string | null> {
-	const { accessToken } = await readSessionCookies();
-	return accessToken ?? null;
+  const { accessToken } = await readSessionCookies();
+  return accessToken ?? null;
 }
 
 export async function signOut() {
@@ -120,5 +132,6 @@ export async function signOut() {
   }
 
   await clearSessionCookies();
+  await clearPendingEmailChange();
   redirect(result === 'unavailable' ? '/login?signout=local' : '/login');
 }

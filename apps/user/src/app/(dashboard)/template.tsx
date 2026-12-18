@@ -1,10 +1,9 @@
 import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { MobileNav } from '@/components/patient/MobileNav';
 import { SessionKeepAlive } from '@/components/patient/SessionKeepAlive';
-import { UserHeader } from '@/components/UserHeader';
-import { UserSidebar } from '@/components/UserSidebar';
+import { PatientNavigationShell } from '@/components/patient/PatientNavigationShell';
 import { getPatientSession } from '@/lib/patient-session';
+import { patientApi } from '@/lib/patient-api';
 
 export default async function PatientPageTemplate({ children }: { children: React.ReactNode }) {
   const session = await getPatientSession();
@@ -17,15 +16,16 @@ export default async function PatientPageTemplate({ children }: { children: Reac
     redirect(`/api/auth/refresh?next=${encodeURIComponent(pathname)}`);
   }
 
+  const unread = await patientApi.unreadCount();
+
   return (
-    <div className="min-h-dvh md:grid md:grid-cols-[250px_minmax(0,1fr)]">
+    <PatientNavigationShell
+      firstName={session.patient.first_name}
+      lastName={session.patient.last_name}
+      unreadCount={unread.ok ? unread.data.unread : 0}
+    >
       <SessionKeepAlive />
-      <UserSidebar />
-      <div className="min-w-0">
-        <UserHeader firstName={session.patient.first_name} lastName={session.patient.last_name} />
-        <main className="px-5 pb-24 py-6 md:px-10 md:pb-9 md:py-9">{children}</main>
-      </div>
-      <MobileNav />
-    </div>
+      {children}
+    </PatientNavigationShell>
   );
 }

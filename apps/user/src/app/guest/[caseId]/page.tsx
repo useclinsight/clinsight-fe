@@ -1,5 +1,7 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
+import { labReviewPath } from '@/lib/lab-upload';
+import { loginPath } from '@/lib/patient-login-context';
 import { ArrowLeft, FileText } from 'lucide-react';
 import { Badge, Button, Card, CardContent, CardHeader, CardTitle } from '@clinsight/ui';
 
@@ -25,6 +27,7 @@ export default async function GuestCasePage({
   }
   const { caseId } = await params;
   const { new: isNew } = await searchParams;
+  if (isNew === '1') redirect(labReviewPath('guest', caseId, 'home'));
   const result = await guestApi.caseFull(caseId);
 
   if (!result.ok) {
@@ -50,14 +53,6 @@ export default async function GuestCasePage({
     (!interpretation ||
       interpretation.status === 'pending' ||
       interpretation.status === 'processing');
-  if (
-    isNew === '1' &&
-    !failed &&
-    interpretation?.status === 'complete' &&
-    interpretation.summary?.trim()
-  ) {
-    redirect(`/guest/${encodeURIComponent(caseId)}/chat`);
-  }
 
   return (
     <main className="mx-auto max-w-3xl space-y-6 px-5 py-8 sm:py-10">
@@ -65,7 +60,7 @@ export default async function GuestCasePage({
         <Link href="/guest" className="inline-flex items-center gap-1 text-sm text-primary-blue">
           <ArrowLeft aria-hidden="true" className="size-4" /> Back to home
         </Link>
-        <h1 className="mt-2 text-2xl font-bold tracking-tight text-gray-900">
+        <h1 className="mt-2 text-2xl font-semibold tracking-tight text-gray-900 [overflow-wrap:anywhere]">
           {detail.case.title ?? 'Lab report'}
         </h1>
         <p className="mt-1 text-xs text-slate-500">
@@ -90,7 +85,7 @@ export default async function GuestCasePage({
             <CardTitle>Detailed Assessment</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            <p className="whitespace-pre-wrap text-sm leading-relaxed text-gray-800">
+            <p className="whitespace-pre-wrap text-sm leading-relaxed [overflow-wrap:anywhere] text-gray-800">
               {interpretation.summary}
             </p>
             {interpretation.value_breakdown && interpretation.value_breakdown.length > 0 ? (
@@ -100,7 +95,9 @@ export default async function GuestCasePage({
                     key={`${item.metric}-${index}`}
                     className="flex flex-wrap justify-between gap-2 px-3 py-2 text-sm"
                   >
-                    <span className="font-medium text-gray-800">{item.metric}</span>
+                    <span className="min-w-0 font-medium text-gray-800 [overflow-wrap:anywhere]">
+                      {item.metric}
+                    </span>
                     <span className="text-slate-600">
                       {item.value} {item.unit ?? ''} {item.status ?? ''}
                     </span>
@@ -149,7 +146,7 @@ export default async function GuestCasePage({
           </Button>
           <p className="text-xs text-slate-600">
             Already have an account?{' '}
-            <Link href="/login" className="font-semibold underline">
+            <Link href={loginPath({ caseId, origin: 'home' })} className="font-semibold underline">
               Login
             </Link>
           </p>
