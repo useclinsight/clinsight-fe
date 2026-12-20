@@ -3,7 +3,7 @@
 import { Button } from '@clinsight/ui';
 import Image from 'next/image';
 import Link from 'next/link';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { PatientGuestUploadSheet } from './PatientGuestUploadSheet';
 import { PatientLegalLinks } from './PatientLegalLinks';
 
@@ -28,7 +28,15 @@ const slides = [
 
 export function PatientWelcome({ uploadLimitMb }: { uploadLimitMb: number }) {
   const [activeSlide, setActiveSlide] = useState(0);
-  const { title, description, image } = slides[activeSlide];
+  useEffect(() => {
+    const timer = setInterval(() => {
+      if (!document.hidden && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        setActiveSlide((index) => (index + 1) % slides.length);
+      }
+    }, 5000);
+    return () => clearInterval(timer);
+  }, []);
+  const { image } = slides[activeSlide];
 
   return (
     <main className="min-h-dvh bg-white px-5 py-7 sm:px-10 lg:px-16 lg:py-10">
@@ -40,28 +48,38 @@ export function PatientWelcome({ uploadLimitMb }: { uploadLimitMb: number }) {
           height={45}
           className="h-auto w-[148px]"
         />
-        <section className="mt-5 grid items-center gap-7 md:mt-10 md:grid-cols-[1.15fr_1fr] md:gap-10 lg:gap-16">
-          <div className="relative mx-auto h-[clamp(13rem,35dvh,25rem)] w-full rounded-3xl bg-[#eff5fc] md:h-[min(65dvh,36rem)]">
+        <section className="mt-5 grid items-center gap-7 lg:mt-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-10 lg:gap-16">
+          <div className="relative mx-auto h-[clamp(13rem,35dvh,25rem)] w-full rounded-3xl bg-[#eff5fc] lg:h-[min(65dvh,36rem)]">
             <Image
               src={'/assets/onboarding/' + image}
               alt=""
               fill
-              sizes="(min-width: 768px) 52vw, 90vw"
+              sizes="(min-width: 1024px) 50vw, 90vw"
               className="object-contain p-6 md:p-12"
               loading={activeSlide === 0 ? 'eager' : 'lazy'}
             />
           </div>
-          <div className="mx-auto w-full max-w-105 text-center md:text-left">
-            <div aria-live="polite" aria-atomic="true">
-              <h1 className="text-[clamp(1.65rem,4.2vw,3.25rem)] leading-tight font-semibold tracking-tight text-gray-900">
-                {title}
-              </h1>
-              <p className="mt-3 text-sm leading-relaxed text-slate-600 sm:text-base">
-                {description}
-              </p>
+          <div className="mx-auto w-full max-w-105 min-w-0 text-center lg:text-left">
+            <div className="grid" aria-live="off">
+              {slides.map((slide, index) => (
+                <div
+                  key={slide.image}
+                  aria-hidden={index !== activeSlide}
+                  className={
+                    'col-start-1 row-start-1 ' + (index === activeSlide ? '' : 'invisible')
+                  }
+                >
+                  <h1 className="text-[clamp(1.65rem,4.2vw,3.25rem)] leading-tight font-semibold tracking-tight text-gray-900">
+                    {slide.title}
+                  </h1>
+                  <p className="mt-3 text-sm leading-relaxed text-slate-600 sm:text-base">
+                    {slide.description}
+                  </p>
+                </div>
+              ))}
             </div>
             <div
-              className="mt-3 flex justify-center md:justify-start"
+              className="mt-3 flex justify-center lg:justify-start"
               role="group"
               aria-label="Onboarding slides"
             >

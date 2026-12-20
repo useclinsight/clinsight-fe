@@ -1,14 +1,26 @@
 import Link from 'next/link';
 import { PatientAuthHeading } from '@/components/PatientAuthHeading';
+import { PatientGuestUploadSheet } from '@/components/PatientGuestUploadSheet';
+import { guestLabFileLimitMb } from '@/lib/guest-lab-file';
 import { PatientSignInForm } from '@/components/PatientSignInForm';
 import { GoogleAuthButton } from '@/components/patient/GoogleAuthButton';
+import { loginContinuation } from '@/lib/patient-login-context';
 
 export default async function UserLoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ signout?: string; password?: string; reason?: string; oauth_error?: string }>;
+  searchParams: Promise<{
+    signout?: string;
+    password?: string;
+    reason?: string;
+    oauth_error?: string;
+    caseId?: string;
+    from?: string;
+  }>;
 }) {
-  const { signout, password, reason, oauth_error } = await searchParams;
+  const query = await searchParams;
+  const { signout, password, reason, oauth_error } = query;
+  const continuation = loginContinuation(query);
   return (
     <>
       <PatientAuthHeading
@@ -35,12 +47,23 @@ export default async function UserLoginPage({
           Your password was updated. Sign in with your new password.
         </p>
       )}
-      <PatientSignInForm />
+      {continuation && (
+        <p className="mt-5 rounded-xl bg-primary-subtle p-3 text-sm leading-5 text-slate-700">
+          Sign in to continue with your report and health insights.
+        </p>
+      )}
+      {oauth_error === 'unavailable' && (
+        <p role="alert" className="mt-5 rounded-md bg-amber-50 p-3 text-sm text-amber-900">
+          Google sign-in is temporarily unavailable. Please try again or sign in with your email.
+        </p>
+      )}
+      <PatientSignInForm continuation={continuation} />
       <div className="mt-5 flex items-center gap-3 text-xs text-slate-400">
         <span className="h-px flex-1 bg-gray-200" /> or <span className="h-px flex-1 bg-gray-200" />
       </div>
-      <div className="mt-4">
-        <GoogleAuthButton label="Sign in with Google" />
+      <div className="mt-4 grid gap-3">
+        <GoogleAuthButton label="Sign in with Google" continuation={continuation} />
+        <PatientGuestUploadSheet maxSizeMb={guestLabFileLimitMb()} className="h-[50px] text-sm" />
       </div>
       <p className="mt-6 text-center text-sm text-slate-600">
         Don’t have an account?{' '}
@@ -49,12 +72,6 @@ export default async function UserLoginPage({
           className="font-semibold text-primary-blue underline underline-offset-2"
         >
           Sign Up
-        </Link>
-      </p>
-      <p className="mt-3 text-center text-sm text-slate-600">
-        Or{' '}
-        <Link href="/guest" className="font-semibold text-primary-blue underline underline-offset-2">
-          try a lab report without an account
         </Link>
       </p>
     </>
