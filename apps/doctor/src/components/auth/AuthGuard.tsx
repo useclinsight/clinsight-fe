@@ -33,7 +33,12 @@ export function AuthGuard({
       if (cancelled) return;
 
       if (!user) {
-        router.replace(loginPath);
+        const currentPath = `${window.location.pathname}${window.location.search}`;
+        const target =
+          currentPath !== loginPath
+            ? `${loginPath}?from=${encodeURIComponent(currentPath)}`
+            : loginPath;
+        router.replace(target);
         return;
       }
 
